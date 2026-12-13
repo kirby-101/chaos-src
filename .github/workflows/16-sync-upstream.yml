@@ -14,8 +14,8 @@ concurrency:
 
 env:
     UPSTREAM_ORIGIN: "https://rad.hardenedbsd.org/z2HLHXgL1xevBNQsf8BmQW7MpJmtm.git" # https://radicle.network/nodes/rad.hardenedbsd.org/src/tree/hardened/current/master
-    UPSTREAM_BRANCH: "hardened/current/main"
-    TARGET_BRANCH: "16-current"
+    UPSTREAM_BRANCH: "hardened/current/master"
+    TARGET_BRANCH: "16-master"
 
 jobs:
     sync:
