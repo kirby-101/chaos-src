@@ -2,14 +2,14 @@ name: 16-sync-upstream
 
 on:
     schedule:
-        - cron: "30 */8 * * *"
+        - cron: "45 */8 * * *"
     workflow_dispatch:
 
 permissions:
     contents: write
 
 concurrency:
-    group: sync-upstream
+    group: sync-16
     cancel-in-progress: false
 
 env:
@@ -19,7 +19,7 @@ env:
 
 jobs:
     sync:
-        name: "sync upstream"
+        name: "mirror upstream"
         runs-on: ubuntu-latest
         timeout-minutes: 30
         steps:
@@ -38,7 +38,7 @@ jobs:
                   fetch-depth: 0
                   token: ${{ secrets.SYNC_TOKEN }}
 
-            - name: "sync upstream"
+            - name: "mirror upstream -> 16-master"
               run: |
                   set -euo pipefail
                   {
@@ -60,4 +60,5 @@ jobs:
                     fi
 
                     git push --force origin "${UPSTREAM_REF}:refs/heads/${TARGET_BRANCH}"
+                    echo "[!] mirrored ${UPSTREAM_BRANCH} -> ${TARGET_BRANCH} : $(git rev-parse --short "$UPSTREAM_REF") [!]"
                   }

@@ -9,13 +9,13 @@ permissions:
     contents: write
 
 concurrency:
-    group: sync-upstream
+    group: sync-15
     cancel-in-progress: false
 
 env:
     UPSTREAM_ORIGIN: "https://rad.hardenedbsd.org/z2HLHXgL1xevBNQsf8BmQW7MpJmtm.git" # https://radicle.network/nodes/rad.hardenedbsd.org/src/tree/hardened/15-stable/main
     UPSTREAM_BRANCH: "hardened/15-stable/main"
-    TARGET_BRANCH: "master"
+    TARGET_BRANCH: "15-master"
 
 jobs:
     sync:
@@ -38,7 +38,7 @@ jobs:
                   fetch-depth: 0
                   token: ${{ secrets.SYNC_TOKEN }}
 
-            - name: "sync upstream"
+            - name: "mirror upstream -> 15-master"
               run: |
                   set -euo pipefail
                   {
@@ -60,9 +60,10 @@ jobs:
                     fi
 
                     git push --force origin "${UPSTREAM_REF}:refs/heads/${TARGET_BRANCH}"
+                    echo "[!] mirrored ${UPSTREAM_BRANCH} -> ${TARGET_BRANCH} : $(git rev-parse --short "$UPSTREAM_REF") [!]"
                   }
 
-            - name: "merge upstream into master"
+            - name: "squash-merge 15-master into master"
               run: |
                   set -euo pipefail
                   UPSTREAM_REF="refs/remotes/upstream/${UPSTREAM_BRANCH}"
@@ -76,7 +77,7 @@ jobs:
                   }
                   {
                     if ! git rev-parse --verify -q origin/master >/dev/null; then
-                      echo "[!] origin/master missing; creating it from upstream... [!]"
+                      echo "[!] origin/master missing; creating it from 15-master... [!]"
                       git checkout -B master "$UPSTREAM_REF"
                       git push origin master
                       exit 0
@@ -94,12 +95,19 @@ jobs:
                       exit 1
                     fi
 
-                     if ! git merge --no-ff --no-edit -m "(${SYS_VERSION}): ${UPSTREAM_HASH}" "$UPSTREAM_REF"; then
-                       echo "[!!] merge conflict: manual intervention required [!!]"
-                       git diff --name-only --diff-filter=U
-                       git merge --abort
-                       exit 1
-                     fi
+                    if ! git merge --squash "$UPSTREAM_REF"; then
+                      echo "[!!] squash conflict: manual intervention required [!!]"
+                      git diff --name-only --diff-filter=U
+                      git reset --merge
+                      exit 1
+                    fi
 
-                     git push origin master
+                    # nothing staged = already identical tree
+                    if git diff --cached --quiet; then
+                      echo "[!] tree already matches upstream : ${UPSTREAM_HASH} [!]"
+                      exit 0
+                    fi
+
+                    git commit -m "(${SYS_VERSION}): ${UPSTREAM_HASH}"
+                    git push origin master
                   }
